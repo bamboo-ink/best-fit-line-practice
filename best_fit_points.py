@@ -1,6 +1,6 @@
 import matplotlib.pyplot as plt
 from matplotlib.widgets import CheckButtons
-from matplotlib.ticker import AutoMinorLocator, MultipleLocator
+from matplotlib.ticker import AutoMinorLocator, MultipleLocator, FormatStrFormatter
 import numpy as np
 import random
 from math import log10, floor, ceil
@@ -52,6 +52,19 @@ def get_x_interval(min_x, max_x):
             min_interval = x_range / 8
             if min_interval <= num:
                 return num
+            
+def get_axis_dp(interval):
+    #Get non-zero digit
+    digit = int(interval * (10 ** (-floor(log10(interval)))))
+
+    if digit == 5: # 5 --> 0.25, account for the 0.2
+        x = 1
+    else:
+        x = 0
+    if (interval / 20) < 1.0:
+        return (-floor(log10(interval/20)) + x)
+    else:
+        return 0
 
 def initialise_scatter_plot():
     global points
@@ -71,11 +84,14 @@ def initialise_scatter_plot():
     ax.xaxis.set_minor_locator(AutoMinorLocator(10))
     ax.yaxis.set_minor_locator(AutoMinorLocator(10))
 
+    ax.xaxis.set_major_formatter(FormatStrFormatter(f"%.{get_axis_dp(x_interval)}f"))
+    ax.yaxis.set_major_formatter(FormatStrFormatter(f"%.{get_axis_dp(y_interval)}f"))
+
     ax.scatter(points[0], points[1])
     ax.grid(visible = True, which = "major", color="#000000")
     ax.grid(visible = True, which = "minor")
     for x, y in zip(*points):
-        ax.annotate(text = f"({x}, {y})", xy = (x, y), xytext = (6, 6), textcoords="offset points")
+        ax.annotate(text = f"({x:.{get_axis_dp(x_interval)}f}, {y:.{get_axis_dp(y_interval)}f})", xy = (x, y), xytext = (6, 6), textcoords="offset points")
 
 #Parameters
 max_m_range = 20
