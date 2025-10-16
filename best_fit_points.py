@@ -1,10 +1,16 @@
 import matplotlib.pyplot as plt
 from matplotlib.widgets import CheckButtons
-from matplotlib.ticker import AutoMinorLocator
+from matplotlib.ticker import AutoMinorLocator, MultipleLocator
 import numpy as np
 import random
-from math import log10, floor
+from math import log10, floor, ceil
 from copy import deepcopy
+
+def round_to_multiple(x, base, is_floor = True):
+    if is_floor:
+        return floor(x / base) * base
+    else: 
+        return ceil(x / base) * base
 
 def generate_y(x, m, c, y_error = 0.05, min_error = 0.02):
     return (m*x + c) * (1 + random.choice((-1, 1)) * random.random() * (y_error - min_error) + min_error)     
@@ -25,17 +31,43 @@ def plot_best_fit():
     line.set_visible(False) #Hide line
     return (best_fit_points, est_m, est_c, line)
 
+def get_y_interval(min_y, max_y):   
+    for num in (1.0, 2.0, 5.0, 10.0, 20.0):
+        min_interval = (max_y - min_y) / 12
+        num = num * (10 ** floor(log10(min_interval)))       
+        if min_interval <= num:
+            #Check if possible on grid
+            y_range = round_to_multiple(max_y, num, is_floor = False)  - round_to_multiple(min_y, num, is_floor = True) 
+            min_interval = y_range / 12
+            if min_interval <= num:
+                return num
+        
+def get_x_interval(min_x, max_x):   
+    for num in (1.0, 2.0, 5.0, 10.0, 20.0):
+        min_interval = (max_x - min_x) / 8
+        num = num * (10 ** floor(log10(min_interval)))       
+        if min_interval <= num:
+            #Check if possible on grid
+            x_range = round_to_multiple(max_x, num, is_floor = False)  - round_to_multiple(min_x, num, is_floor = True) 
+            min_interval = x_range / 8
+            if min_interval <= num:
+                return num
+
 def initialise_scatter_plot():
     global points
     global ax
     global original_points
-    global x_range
     #Limit graph to arbitrary range containing all points
     min_y, min_x = min(original_points[1]), min(original_points[0])
     max_y, max_x = max(original_points[1]), max(original_points[0])
-    ax.set_xlim(left = min_x - x_range * 0.2, right = max_x + x_range * 0.2)
-    y_range = max_y - min_y
-    ax.set_ylim(bottom = min_y - y_range * 0.2, top = max_y + y_range * 0.2)
+
+    y_interval = get_y_interval(min_y, max_y)
+    x_interval = get_x_interval(min_x, max_x)
+
+    ax.set_xlim(left = min_x - x_interval, right = max_x + x_interval)
+    ax.set_ylim(bottom = min_y - y_interval, top = max_y + y_interval)
+    ax.xaxis.set_major_locator(MultipleLocator(x_interval))
+    ax.yaxis.set_major_locator(MultipleLocator(y_interval))
     ax.xaxis.set_minor_locator(AutoMinorLocator(10))
     ax.yaxis.set_minor_locator(AutoMinorLocator(10))
 
@@ -48,7 +80,7 @@ def initialise_scatter_plot():
 #Parameters
 max_m_range = 20
 max_c_range = 100
-max_x_range = 100
+max_x_range = 10
 y_error = 0.25 #Set maximum y_error
 min_y_error = 0.05 #Set minimum y_error
 x_error_range = 0.6 #Set x_error percentage range ( e.g. 0.6 will be -0.3 to 0.3)
